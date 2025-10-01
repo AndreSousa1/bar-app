@@ -37,6 +37,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
       REDIS_URL: redis://redis:6379
       PORT: 3000
+      JWT_ACCESS_SECRET: d16eb431a9e0c325357d8a3c359c647788048991d6a6998a126e6be6e51802c3
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_SECRET: 513ad5d57668c1e0db6178ea758b24fe1b840d5c340a8481e0fb465a1d97064d
+      JWT_REFRESH_TTL: 7d
+      BCRYPT_SALT_ROUNDS: 10
+
     depends_on:
       db:
         condition: service_healthy

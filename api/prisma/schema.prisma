@@ -1,8 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
+// prisma/schema.prisma
 generator client {
   provider      = "prisma-client-js"
+  // Inclui binário para rodar dentro do container Debian/Node
   binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
@@ -68,21 +67,24 @@ model Category {
 }
 
 model Product {
-  id          String   @id @default(cuid())
-  name        String
-  price       Decimal  @db.Decimal(10, 2)
-  active      Boolean  @default(true)
-  categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id])
+  id         String    @id @default(cuid())
+  name       String
+  price      Decimal   @db.Decimal(10, 2)
+  active     Boolean   @default(true)
+  categoryId String
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  // Relacionamentos dependentes
+  orderItem        OrderItem[]
+  productModifiers ProductModifier[]
 
   @@index([categoryId])
-  OrderItem OrderItem[]
 }
 
 model Order {
   id        String      @id @default(cuid())
   tableId   String
-  table     Table       @relation(fields: [tableId], references: [id])
+  table     Table       @relation(fields: [tableId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   status    OrderStatus @default(DRAFT)
   items     OrderItem[]
   payments  Payment[]
@@ -96,9 +98,9 @@ model Order {
 model OrderItem {
   id        String  @id @default(cuid())
   orderId   String
-  order     Order   @relation(fields: [orderId], references: [id])
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   productId String
-  product   Product @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   qty       Int
   notes     String?
 
@@ -109,7 +111,7 @@ model OrderItem {
 model Payment {
   id        String        @id @default(cuid())
   orderId   String
-  order     Order         @relation(fields: [orderId], references: [id])
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   method    PaymentMethod
   status    PaymentStatus @default(PENDING)
   amount    Decimal       @db.Decimal(10, 2)
@@ -118,4 +120,24 @@ model Payment {
 
   @@index([orderId])
   @@index([status])
+}
+
+model Modifier {
+  id            String            @id @default(cuid())
+  name          String            @unique
+  extraPrice    Decimal           @db.Decimal(10, 2)
+  active        Boolean           @default(true)
+  productLinks  ProductModifier[] // nome mais claro no lado "1"
+}
+
+model ProductModifier {
+  productId  String
+  modifierId String
+
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  modifier   Modifier @relation(fields: [modifierId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([productId, modifierId])
+  @@index([modifierId])
+  @@index([productId])
 }

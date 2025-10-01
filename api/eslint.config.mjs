@@ -5,34 +5,26 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// IMPORTANTE: flat config = ordem importa. Overrides por extensão no final.
-
 export default [
-  // 0) Itens globais / ignores
+  // 0) Ignorados
   {
-    ignores: [
-      'node_modules',
-      'dist',
-      'coverage',
-      'prisma/generated',
-      // não queremos lint do próprio config
-      'eslint.config.mjs',
-      // se quiser silenciar o seed cjs no editor:
-      // 'prisma/seed.cjs',
-    ],
+    ignores: ['node_modules', 'dist', 'coverage', 'prisma/generated', 'eslint.config.mjs'],
   },
 
-  // 1) Regras base JS
+  // 1) Base JS
   eslint.configs.recommended,
 
-  // 2) Override para **TypeScript** (apenas .ts/.tsx) com type-checking
+  // 2) TypeScript com type-checking (use os presets completos)
+  //    e aponte para o tsconfig do projeto (project)
+  ...tseslint.configs.recommendedTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
   {
-    files: ['**/*.ts', '**/*.tsx'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
-        // TS 5/6: usa o Project Service (evita "project") e aponta a raiz
-        projectService: true,
+        // Use 'project' em vez de projectService para garantir type info nas rules
+        project: ['./tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
       },
       globals: {
@@ -43,44 +35,32 @@ export default [
     plugins: {
       '@typescript-eslint': tseslint.plugin,
     },
-    // aplica apenas aqui os presets type-checked:
-    rules: {
-      ...tseslint.configs.recommendedTypeChecked.reduce(
-        (acc, cfg) => ({ ...acc, ...cfg.rules }),
-        {},
-      ),
-    },
   },
 
-  // 3) Override para **JavaScript/CommonJS** (.js/.cjs) — usa espree (padrão)
+  // 3) JS/CJS comuns
   {
-    files: ['**/*.js', '**/*.cjs'],
+    files: ['**/*.{js,cjs}'],
     languageOptions: {
-      // sem parser TS aqui -> usa espree (default)
       ecmaVersion: 'latest',
       sourceType: 'script',
-      globals: {
-        ...globals.node,
-      },
+      globals: { ...globals.node },
     },
-    // se quiser regras extras p/ JS, coloque aqui
     rules: {},
   },
 
-  // 4) Prettier (mantenha por último entre os “presets”)
+  // 4) Prettier por último
   eslintPluginPrettierRecommended,
 
-  // 5) Regras do projeto (globais)
+  // 5) Regras do projeto
   {
     rules: {
-      // ajuste o que quiser
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
     },
   },
 
-  // 6) Override para testes (opcional)
+  // 6) Testes (opcional)
   {
     files: ['test/**/*.ts', '**/*.spec.ts', '**/*.e2e-spec.ts'],
     rules: {
